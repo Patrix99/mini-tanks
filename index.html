@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini Tanks v1.9.0 — Modular Edition</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game"></canvas>
+
+    <!-- Главное меню -->
+    <div id="main-menu">
+      <div class="menu-card">
+        <div class="menu-logo">MINI TANKS</div>
+        <div class="menu-sub">АРТИЛЛЕРИЙСКАЯ ДУЭЛЬ • v1.9.0</div>
+        <div class="dev-warn">⚠️ Игра в стадии разработки. При обнаружении багов или пожеланий свяжитесь с разработчиком!</div>
+        <div class="currency-row">
+          <div class="coin-pill">🪙 <span id="menu-coins">0</span></div>
+          <div class="gem-pill">💎 <span id="menu-gems">0</span></div>
+        </div>
+        <div class="mode-switch">
+          <button class="mode-btn active" data-mode="bot">🤖 Против бота</button>
+          <button class="mode-btn" data-mode="pvp">👥 2 игрока</button>
+        </div>
+        <div class="menu-actions">
+          <button class="menu-btn play" id="menu-play">▶ Начать игру</button>
+          <div class="menu-row">
+            <button class="menu-btn" id="menu-quests">🏆 Задания</button>
+            <button class="menu-btn store" id="menu-store">💎 Валюта</button>
+          </div>
+          <div class="menu-row">
+            <button class="menu-btn" id="menu-profile">👤 Профиль</button>
+            <button class="menu-btn" id="menu-settings">⚙ Настройки</button>
+          </div>
+          <div class="menu-row">
+            <button class="menu-btn" id="menu-tutorial">🎓 Обучение</button>
+            <button class="menu-btn" id="menu-eula">📜 О игре</button>
+          </div>
+        </div>
+        <div class="menu-ver" id="menu-greeting">Боец: Игрок</div>
+      </div>
+    </div>
+
+    <!-- Стартовое окно для новых игроков (Ник + Соглашение) -->
+    <div class="modal-bg" id="welcome-modal" style="z-index: 80;">
+      <div class="modal">
+        <h2>👋 Добро пожаловать в Mini Tanks!</h2>
+        <div class="field-group">
+          <div class="field-label">Придумай свой позывной</div>
+          <input type="text" id="welcome-name-input" class="text-input" maxlength="12" placeholder="Например: Танкист_77" />
+        </div>
+        <div class="eula-text" style="max-height: 28vh; margin-bottom: 10px;">
+          <p><b>Пользовательское соглашение:</b> Mini Tanks находится в активной стадии разработки. Профиль, монеты, алмазы и техника пока хранятся локально в вашем браузере (<code>localStorage</code>).</p>
+          <p>Используя игру, вы соглашаетесь с тем, что характеристики танков, цены и режимы могут изменяться ради баланса. О багах и пожеланиях сообщайте разработчику.</p>
+        </div>
+        <label class="eula-check">
+          <input type="checkbox" id="welcome-eula-check" />
+          <span>Принимаю пользовательское соглашение</span>
+        </label>
+        <button class="primary" id="welcome-start-tut" disabled>🎓 Начать и пройти обучение</button>
+        <button class="secondary" id="welcome-skip-tut" disabled>Сразу в игру</button>
+      </div>
+    </div>
+
+    <!-- Ангар -->
+    <div id="garage-modal">
+      <div class="garage-card">
+        <div class="garage-title" id="garage-title">🚜 ВЫБОР ТАНКА</div>
+        <div class="garage-preview-wrap" id="garage-drag-area">
+          <canvas id="garage-canvas" width="350" height="144"></canvas>
+          <div class="garage-badge" id="garage-class">Тир 1 • Средний танк</div>
+          <div class="garage-coins"><span>🪙 <span id="garage-coins">0</span></span><span>💎 <span id="garage-gems">0</span></span></div>
+          <div class="garage-hint">↻ вращай на 360°</div>
+        </div>
+        <div class="tank-tabs" id="tank-tabs">
+          <button class="tank-tab active" data-tank="t34">Т-34</button>
+          <button class="tank-tab" data-tank="pz4">Pz.IV</button>
+          <button class="tank-tab" data-tank="sherman">Sherman</button>
+          <button class="tank-tab" data-tank="tiger1">Tiger I</button>
+          <button class="tank-tab" data-tank="t49">T49</button>
+          <button class="tank-tab" data-tank="is7">ИС-7</button>
+          <button class="tank-tab" data-tank="maus">Maus</button>
+          <button class="tank-tab prem" data-tank="t57">★ T57</button>
+          <button class="tank-tab prem" data-tank="fv4005">★ FV4005</button>
+        </div>
+        <div class="camo-row" id="camo-row"></div>
+        <div class="camo-action-bar" id="camo-action-bar">
+          <span id="camo-preview-label">Примерка</span>
+          <button class="camo-buy-btn" id="camo-buy-btn">🪙 Купить</button>
+        </div>
+        <button class="rent-btn" id="garage-rent-btn">⏱ Арендовать на 1 час (10 🪙)</button>
+        <div class="spec-list" id="garage-specs"></div>
+        <div class="tune-row" id="tune-row"></div>
+        <div class="camo-action-bar" id="tune-action-bar">
+          <span id="tune-preview-label">Улучшение</span>
+          <button class="camo-buy-btn" id="tune-buy-btn">🪙 Улучшить</button>
+        </div>
+        <div class="garage-btn-row">
+          <button class="secondary" style="margin-top:0;flex:1" id="garage-shop-btn">🛒 Снаряды</button>
+          <button class="primary" style="flex:1.6" id="garage-fight">⚔ В БОЙ!</button>
+        </div>
+        <button class="secondary" style="margin-top:0" id="garage-back">Назад</button>
+      </div>
+    </div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="panel">
+        <span id="hud-p1-name" style="color:#38bdf8">ИГРОК</span>
+        <div class="hp-bar"><div id="hp-p1" class="hp-fill" style="width:100%;background:linear-gradient(90deg,#0284c7,#38bdf8)"></div></div>
+        <span id="hp-p1-txt">100</span>
+      </div>
+      <div class="panel"><span id="season-icon">🍂</span><span id="weather-icon">🌧</span> <span id="wind-txt">0.0</span></div>
+      <div class="panel">
+        <span id="hud-p2-name" style="color:#fb7185">БОТ</span>
+        <div class="hp-bar"><div id="hp-p2" class="hp-fill" style="width:100%;background:linear-gradient(90deg,#e11d48,#fb7185)"></div></div>
+        <span id="hp-p2-txt">100</span>
+      </div>
+    </div>
+
+    <div id="top-sub-hud" class="hidden">
+      <div id="minimap-wrap"><canvas id="minimap" width="162" height="34"></canvas></div>
+      <div id="timer-box">30s</div>
+    </div>
+
+    <div id="cancel-shot-btn" title="Отменить выстрел">✕</div>
+    <div id="turn-badge" class="hidden">Обзор карты...</div>
+    <div id="turn-banner" class="p1">ТВОЙ ХОД!</div>
+
+    <!-- Интерактивный оверлей обучения -->
+    <div id="tut-banner" class="hidden">
+      <span id="tut-text">Шаг 1/3: Нажми ◀ или ▶</span>
+      <button id="tut-exit-btn">✕ Выйти</button>
+    </div>
+
+    <div id="controls" class="hidden">
+      <div class="group">
+        <button class="btn active" id="btn-bag">🎒 <span id="bag-active-icon">🚀</span> <span id="bag-count">1</span></button>
+        <button class="btn" id="btn-overview" title="Обзор всей карты">👁</button>
+        <button class="btn" id="btn-skip" title="Пропустить ход">⏭</button>
+      </div>
+      <div class="group drive-bar">
+        <button class="btn btn-move" id="btn-left">◀</button>
+        <div class="fuel-wrap" title="Топливо"><div id="fuel-fill" class="fuel-fill"></div></div>
+        <button class="btn btn-move" id="btn-right">▶</button>
+      </div>
+      <div class="group">
+        <button class="btn" id="btn-sound" title="Звук">🔊</button>
+        <button class="btn" id="btn-pause" title="Пауза">⏸</button>
+      </div>
+    </div>
+
+    <!-- Модальные окна -->
+    <div class="modal-bg" id="eula-modal">
+      <div class="modal">
+        <h2>📜 Пользовательское соглашение</h2>
+        <div class="eula-text">
+          <p><b>Статус проекта:</b> Mini Tanks находится в активной стадии разработки. Возможны баги, временные проблемы с балансом и обновления экономики.</p>
+          <p><b>Сохранение данных:</b> Ваш профиль, монеты, алмазы, техника и снаряды на данном этапе хранятся локально на вашем устройстве (localStorage). При очистке кэша браузера прогресс может быть сброшен.</p>
+          <p><b>Правила:</b> Используя игру, вы соглашаетесь с тем, что функционал, цены, характеристики танков и режимы могут изменяться для улучшения баланса.</p>
+          <p><b>Обратная связь:</b> Нашли баг или есть идея для нового танка/режима? Свяжитесь с разработчиком (Telegram).</p>
+        </div>
+        <button class="primary" id="close-eula">Принято</button>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="store-modal">
+      <div class="modal">
+        <h2>💎 Алмазы и Пропуск</h2>
+        <p style="font-size:12px;color:#94a3b8;margin-bottom:10px">Раздел скоро откроется с оплатой через Telegram Stars.</p>
+        <div class="bag-grid">
+          <div class="bag-item"><div class="bag-left"><div class="bag-icon">💎</div><div><div class="bag-name">Горсть алмазов</div><div class="bag-desc">+50 💎 на счёт</div></div></div><div class="bag-qty">Скоро</div></div>
+          <div class="bag-item"><div class="bag-left"><div class="bag-icon">💰</div><div><div class="bag-name">Сундук алмазов</div><div class="bag-desc">+150 💎 (хватит на FV4005!)</div></div></div><div class="bag-qty">Скоро</div></div>
+          <div class="bag-item"><div class="bag-left"><div class="bag-icon">🎖</div><div><div class="bag-name">Боевой пропуск</div><div class="bag-desc">Сезонные скины и награды</div></div></div><div class="bag-qty">Скоро</div></div>
+        </div>
+        <button class="primary" id="close-store">Закрыть</button>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="quests-modal">
+      <div class="modal">
+        <h2>🏆 Задания и награды</h2>
+        <div class="bag-grid" id="quests-list"></div>
+        <button class="primary" id="close-quests">Закрыть</button>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="shop-modal">
+      <div class="modal">
+        <h2>🛒 Магазин снарядов</h2>
+        <p style="margin-bottom:8px">🪙 Баланс: <b id="shop-coins" style="color:#fde047">0</b></p>
+        <div class="bag-grid" id="shop-list"></div>
+        <button class="primary" id="close-shop">Готово</button>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="confirm-modal">
+      <div class="modal">
+        <h2 id="confirm-title">Подтверждение</h2>
+        <p id="confirm-text">Вы уверены?</p>
+        <div class="qty-picker" id="confirm-qty-picker">
+          <button class="qty-btn" id="qty-minus">−</button>
+          <span class="qty-val" id="qty-val">1</span>
+          <button class="qty-btn" id="qty-plus">+</button>
+        </div>
+        <button class="primary" id="confirm-yes">✓ Купить</button>
+        <button class="secondary" id="confirm-no">Отмена</button>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="pause-modal">
+      <div class="modal">
+        <h2>⏸ Пауза</h2>
+        <p>Бой приостановлен. Можно продолжить или выйти в меню.</p>
+        <button class="primary" id="pause-resume">▶ Продолжить</button>
+        <button class="secondary" id="pause-restart">↻ Начать заново</button>
+        <button class="secondary" id="pause-menu">🏠 В главное меню</button>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="profile-modal">
+      <div class="modal">
+        <h2>👤 Профиль бойца</h2>
+        <div class="field-group">
+          <div class="field-label">Позывной</div>
+          <input type="text" id="prof-name-input" class="text-input" maxlength="12" placeholder="Твой ник" />
+        </div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-val" id="stat-wins">0</div><div class="stat-lbl">Победы</div></div>
+          <div class="stat-box"><div class="stat-val" id="stat-losses">0</div><div class="stat-lbl">Поражения</div></div>
+          <div class="stat-box"><div class="stat-val" id="stat-games">0</div><div class="stat-lbl">Всего боёв</div></div>
+          <div class="stat-box"><div class="stat-val" id="stat-wr">0%</div><div class="stat-lbl">Винрейт</div></div>
+        </div>
+        <button class="primary" id="save-profile">Сохранить</button>
+        <button class="secondary" id="close-profile">Закрыть</button>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="settings-modal">
+      <div class="modal">
+        <h2>⚙ Расширенные настройки</h2>
+        <div class="field-group">
+          <div class="field-label">Звук и атмосфера</div>
+          <div class="seg-group">
+            <button class="seg-btn" id="set-sound-on">🔊 Вкл</button>
+            <button class="seg-btn" id="set-sound-off">🔇 Выкл</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Графика</div>
+          <div class="seg-group">
+            <button class="seg-btn" data-gfx="low">Низкая</button>
+            <button class="seg-btn" data-gfx="medium">Средняя</button>
+            <button class="seg-btn" data-gfx="high">Высокая</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Карта</div>
+          <div class="seg-group">
+            <button class="seg-btn" data-map="random">Случайно</button>
+            <button class="seg-btn" data-map="nature">Природа</button>
+            <button class="seg-btn" data-map="city">Город</button>
+            <button class="seg-btn" data-map="desert">Пустыня</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Время года</div>
+          <div class="seg-group">
+            <button class="seg-btn" data-season="random">Случайно</button>
+            <button class="seg-btn" data-season="spring">Весна</button>
+            <button class="seg-btn" data-season="summer">Лето</button>
+            <button class="seg-btn" data-season="autumn">Осень</button>
+            <button class="seg-btn" data-season="winter">Зима</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Погода</div>
+          <div class="seg-group">
+            <button class="seg-btn" data-wm="random">Случайно</button>
+            <button class="seg-btn" data-wm="clear">Ясно</button>
+            <button class="seg-btn" data-wm="rain">Дождь</button>
+            <button class="seg-btn" data-wm="storm">Гроза</button>
+            <button class="seg-btn" data-wm="snow">Снег</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Время суток</div>
+          <div class="seg-group">
+            <button class="seg-btn" data-tod="auto">Авто</button>
+            <button class="seg-btn" data-tod="morning">Утро</button>
+            <button class="seg-btn" data-tod="day">День</button>
+            <button class="seg-btn" data-tod="evening">Вечер</button>
+            <button class="seg-btn" data-tod="night">Ночь</button>
+          </div>
+        </div>
+        <button class="primary" id="close-settings">Готово</button>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="bag-modal">
+      <div class="modal">
+        <h2>🎒 Сумка</h2>
+        <div class="bag-grid" id="bag-list"></div>
+        <button class="primary" id="close-bag">Закрыть</button>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="over-modal">
+      <div class="modal">
+        <h2 id="over-title">Победа!</h2>
+        <p id="over-sub"></p>
+        <div class="stat-grid" id="over-stats">
+          <div class="stat-box"><div class="stat-val" id="os-dmg">0</div><div class="stat-lbl">Урон И1</div></div>
+          <div class="stat-box"><div class="stat-val" id="os-drops">0</div><div class="stat-lbl">Дропы</div></div>
+          <div class="stat-box"><div class="stat-val" id="os-shots">0</div><div class="stat-lbl">Выстрелы</div></div>
+          <div class="stat-box"><div class="stat-val" id="os-coins">+0</div><div class="stat-lbl">Монеты</div></div>
+        </div>
+        <button class="primary" id="play-again">Новый раунд</button>
+        <button class="secondary" id="over-menu">В главное меню</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Подключение модулей обычными скриптами (работает и локально, и на хостинге) -->
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/render3d.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/tutorial.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
